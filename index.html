@@ -1,0 +1,1652 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Christmas & Guadalupe Quest 🐱</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Three.js r128 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <!-- Tone.js for sound effects -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+  <!-- jsPDF for downloadable PDF Report -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <!-- Google Fonts: Fredoka & Nunito -->
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body, html {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow-x: hidden;
+      font-family: 'Nunito', sans-serif;
+      background-color: #0f172a;
+      user-select: none;
+    }
+
+    h1, h2, h3, .roblox-font {
+      font-family: 'Fredoka', sans-serif;
+      letter-spacing: 0.02em;
+    }
+
+    /* Fullscreen 3D Canvas Background */
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: auto;
+    }
+
+    /* Overlay UI Container */
+    #ui-layer {
+      position: relative;
+      z-index: 10;
+      min-height: 100vh;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      pointer-events: none;
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    /* Roblox Studs Texture & 3D Toy Button Aesthetic */
+    .roblox-card {
+      background: rgba(255, 255, 255, 0.93);
+      backdrop-filter: blur(12px);
+      border: 4px solid #ffffff;
+      border-radius: 24px;
+      box-shadow: 0 12px 0 rgba(15, 23, 42, 0.25), 0 20px 30px rgba(0, 0, 0, 0.3);
+    }
+
+    .roblox-btn {
+      position: relative;
+      border-radius: 18px;
+      font-family: 'Fredoka', sans-serif;
+      font-weight: 700;
+      transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.12s ease;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+
+    .roblox-btn:active {
+      transform: translateY(5px);
+    }
+
+    .btn-green {
+      background: linear-gradient(180deg, #22c55e 0%, #16a34a 100%);
+      color: white;
+      border: 3px solid #86efac;
+      box-shadow: 0 7px 0 #14532d, 0 10px 20px rgba(22, 163, 74, 0.4);
+    }
+    .btn-green:active {
+      box-shadow: 0 2px 0 #14532d;
+    }
+
+    .btn-blue {
+      background: linear-gradient(180deg, #3b82f6 0%, #2563eb 100%);
+      color: white;
+      border: 3px solid #93c5fd;
+      box-shadow: 0 7px 0 #1e3a8a, 0 10px 20px rgba(37, 99, 235, 0.35);
+    }
+    .btn-blue:active {
+      box-shadow: 0 2px 0 #1e3a8a;
+    }
+
+    .btn-gold {
+      background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%);
+      color: white;
+      border: 3px solid #fde68a;
+      box-shadow: 0 7px 0 #78350f, 0 10px 20px rgba(217, 119, 6, 0.4);
+    }
+    .btn-gold:active {
+      box-shadow: 0 2px 0 #78350f;
+    }
+
+    /* Option Buttons */
+    .option-btn {
+      background: #ffffff;
+      border: 3px solid #cbd5e1;
+      box-shadow: 0 6px 0 #94a3b8;
+      border-radius: 18px;
+      color: #1e293b;
+      transition: all 0.15s ease;
+      text-align: left;
+    }
+
+    .option-btn:hover:not(:disabled) {
+      border-color: #3b82f6;
+      background: #eff6ff;
+      transform: translateY(-2px);
+    }
+
+    .option-btn:active:not(:disabled) {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 #94a3b8;
+    }
+
+    .option-btn.correct {
+      background: linear-gradient(180deg, #dcfce7 0%, #bbf7d0 100%);
+      border-color: #16a34a;
+      box-shadow: 0 6px 0 #15803d;
+      color: #14532d;
+    }
+
+    .option-btn.incorrect {
+      background: linear-gradient(180deg, #fee2e2 0%, #fecaca 100%);
+      border-color: #dc2626;
+      box-shadow: 0 6px 0 #991b1b;
+      color: #7f1d1d;
+    }
+
+    /* Animations */
+    @keyframes floatCat {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-6px) rotate(2deg); }
+    }
+
+    @keyframes celebrateBounce {
+      0%, 100% { transform: scale(1) rotate(0deg); }
+      25% { transform: scale(1.15) rotate(-6deg); }
+      50% { transform: scale(1.2) rotate(6deg); }
+      75% { transform: scale(1.1) rotate(-3deg); }
+    }
+
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.85) translateY(15px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .cat-float {
+      animation: floatCat 2.8s ease-in-out infinite;
+    }
+
+    .cat-celebrate {
+      animation: celebrateBounce 0.7s ease-in-out infinite;
+    }
+
+    .pop-in {
+      animation: popIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    /* Green Screen Flash on Correct */
+    #green-flash {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle, rgba(34,197,94,0.15) 0%, rgba(22,163,74,0.55) 100%);
+      pointer-events: none;
+      z-index: 5;
+      opacity: 0;
+      transition: opacity 0.35s ease;
+    }
+
+    /* Custom Scrollbar for Reflection / Mobile */
+    ::-webkit-scrollbar {
+      width: 6px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(100, 116, 139, 0.4);
+      border-radius: 10px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 3D Roblox-style Scene Container -->
+  <div id="canvas-container" title="Arrastra para girar la cámara 3D"></div>
+
+  <!-- Green Celebration Overlay -->
+  <div id="green-flash"></div>
+
+  <!-- Main Responsive UI Layer -->
+  <div id="ui-layer" class="p-3 sm:p-5 max-w-2xl mx-auto">
+
+    <!-- TOP BAR (Visible during quiz) -->
+    <header id="top-hud" class="hidden interactive w-full roblox-card p-3 mb-3 flex flex-col gap-2 pop-in">
+      <div class="flex items-center justify-between gap-2">
+        <!-- World Badge -->
+        <div id="world-badge" class="px-3 py-1 rounded-full text-xs sm:text-sm font-extrabold uppercase tracking-wide bg-red-600 text-white shadow">
+          🎄 Mundo 1: Navidad
+        </div>
+
+        <!-- Sound Toggle & Star Counter -->
+        <div class="flex items-center gap-2">
+          <button id="sound-toggle-btn" onclick="toggleSound()" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm border-2 border-slate-300" aria-label="Sonido">
+            🔊
+          </button>
+          <div class="flex items-center gap-1.5 bg-amber-100 border-2 border-amber-400 px-3 py-1 rounded-full shadow-sm">
+            <span class="text-lg">⭐</span>
+            <span id="star-count" class="roblox-font font-bold text-amber-900 text-base sm:text-lg">0</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Progress Bar & Counter -->
+      <div class="flex items-center gap-3">
+        <span id="progress-text" class="text-xs sm:text-sm font-extrabold text-slate-700 whitespace-nowrap">
+          Pregunta 1/20
+        </span>
+        <div class="w-full h-4 bg-slate-200 rounded-full overflow-hidden border-2 border-slate-300 p-0.5">
+          <div id="progress-bar" class="h-full bg-gradient-to-r from-emerald-400 to-green-600 rounded-full transition-all duration-500" style="width: 5%;"></div>
+        </div>
+      </div>
+    </header>
+
+    <!-- MAIN DYNAMIC SCREENS -->
+    <main class="flex-1 flex flex-col justify-center items-center w-full my-auto">
+
+      <!-- 1. START SCREEN -->
+      <section id="screen-start" class="interactive w-full roblox-card p-5 sm:p-8 text-center pop-in">
+        <div class="inline-block bg-gradient-to-r from-red-600 via-rose-500 to-amber-500 text-white text-xs sm:text-sm font-extrabold px-4 py-1.5 rounded-full mb-3 shadow">
+          ✨ AVENTURA DE CATEQUESIS 3D ✨
+        </div>
+
+        <h1 class="text-3xl sm:text-5xl font-extrabold text-slate-900 leading-tight mb-2 drop-shadow-sm">
+          Christmas & Guadalupe Quest 🐱
+        </h1>
+
+        <p class="text-slate-600 font-bold text-sm sm:text-base mb-4">
+          ¡Explora dos mundos mágicos junto a <span class="text-amber-600">Michi Noel</span> y gana estrellas aprendiendo!
+        </p>
+
+        <!-- Cat Guide Welcome Bubble -->
+        <div class="bg-sky-50 border-3 border-sky-200 rounded-2xl p-3.5 mb-5 flex items-center gap-3 text-left shadow-inner">
+          <div id="start-cat-avatar" class="w-16 h-16 sm:w-20 sm:h-20 flex-shrink-0 cat-float"></div>
+          <div>
+            <p class="text-xs font-extrabold text-sky-700 uppercase">Michi Guía dice:</p>
+            <p class="text-sm sm:text-base font-bold text-slate-800">
+              "¡Hola! Soy tu gatito guía. Escribe tu nombre para comenzar esta gran misión navideña y guadalupana."
+            </p>
+          </div>
+        </div>
+
+        <!-- Student Name Input -->
+        <div class="mb-5 text-left">
+          <label for="student-name" class="block text-sm font-extrabold text-slate-700 mb-1.5 ml-1">
+            ✏️ Tu Nombre Completo:
+          </label>
+          <input
+            type="text"
+            id="student-name"
+            maxlength="40"
+            placeholder="Ejemplo: Sofía Hernández"
+            class="w-full px-4 py-3.5 text-base sm:text-lg font-bold text-slate-900 bg-white border-3 border-slate-300 rounded-2xl focus:outline-none focus:border-blue-500 shadow-inner"
+          />
+          <p id="name-error" class="hidden text-red-600 text-xs font-extrabold mt-1.5 ml-1">
+            ⚠️ ¡Por favor escribe tu nombre para jugar!
+          </p>
+        </div>
+
+        <!-- Large PLAY Button -->
+        <button onclick="handleStartPlay()" class="roblox-btn btn-green w-full py-4 text-xl sm:text-2xl tracking-wide">
+          🎮 PLAY / ¡JUGAR AHORA!
+        </button>
+
+        <p class="text-xs text-slate-400 font-bold mt-3">
+          💡 Tip: Arrastra el fondo 3D con tu dedo o mouse para mirar la aldea navideña.
+        </p>
+      </section>
+
+      <!-- 2. WORLDS INTRODUCTION SCREEN -->
+      <section id="screen-worlds" class="hidden interactive w-full roblox-card p-5 sm:p-7 text-center pop-in">
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mb-1">
+          ¡Bienvenido/a, <span id="intro-player-name" class="text-blue-600">Explorador</span>! 🐾
+        </h2>
+        <p class="text-sm sm:text-base font-bold text-slate-600 mb-4">
+          Tu misión tiene <span class="text-amber-600 font-extrabold">20 preguntas</span> divididas en dos grandes mundos:
+        </p>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 mb-5 text-left">
+          <!-- World 1 Card -->
+          <div class="bg-gradient-to-br from-red-50 to-emerald-50 border-3 border-red-300 rounded-2xl p-4 shadow-sm">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-2xl">🎄🎅</span>
+              <span class="text-xs font-extrabold bg-red-600 text-white px-2.5 py-0.5 rounded-full">10 Preguntas</span>
+            </div>
+            <h3 class="text-base sm:text-lg font-extrabold text-red-800 leading-snug">
+              WORLD 1: CHRISTMAS VALUES QUEST
+            </h3>
+            <p class="text-xs sm:text-sm font-bold text-slate-700 mt-1">
+              Aprende valores cristianos (generosidad, amor, humildad, paz y esperanza) en situaciones de la vida diaria.
+            </p>
+          </div>
+
+          <!-- World 2 Card -->
+          <div class="bg-gradient-to-br from-amber-50 to-teal-50 border-3 border-amber-300 rounded-2xl p-4 shadow-sm">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-2xl">🌹⭐</span>
+              <span class="text-xs font-extrabold bg-amber-600 text-white px-2.5 py-0.5 rounded-full">10 Preguntas</span>
+            </div>
+            <h3 class="text-base sm:text-lg font-extrabold text-amber-800 leading-snug">
+              WORLD 2: GUADALUPE QUEST
+            </h3>
+            <p class="text-xs sm:text-sm font-bold text-slate-700 mt-1">
+              Descubre la historia de la Virgen de Guadalupe, San Juan Diego en el Tepeyac y su mensaje de amor.
+            </p>
+          </div>
+        </div>
+
+        <button onclick="startWorld1()" class="roblox-btn btn-blue w-full py-4 text-lg sm:text-xl">
+          🚀 ¡ENTRAR AL MUNDO 1: NAVIDAD!
+        </button>
+      </section>
+
+      <!-- 3. WORLD TRANSITION BANNER (Between Q10 and Q11) -->
+      <section id="screen-world2-intro" class="hidden interactive w-full roblox-card p-6 sm:p-8 text-center pop-in">
+        <div class="text-5xl mb-2">🌹✨🏔️</div>
+        <div class="inline-block bg-amber-500 text-white text-xs font-extrabold px-3 py-1 rounded-full mb-2">
+          ¡MUNDO 1 COMPLETADO!
+        </div>
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mb-2">
+          WORLD 2: GUADALUPE QUEST
+        </h2>
+        <div class="bg-amber-50 border-3 border-amber-300 rounded-2xl p-4 mb-5 flex items-center gap-3 text-left">
+          <div id="explorer-cat-preview" class="w-16 h-16 flex-shrink-0 cat-float"></div>
+          <p class="text-sm sm:text-base font-bold text-slate-800">
+            "¡Excelente trabajo en la aldea navideña! Ahora me puse mi sombrero de explorador para viajar juntos al cerro del Tepeyac en México."
+          </p>
+        </div>
+        <button onclick="beginWorld2Questions()" class="roblox-btn btn-gold w-full py-4 text-lg sm:text-xl">
+          🧭 ¡COMENZAR GUADALUPE QUEST!
+        </button>
+      </section>
+
+      <!-- 4. QUIZ QUESTION SCREEN -->
+      <section id="screen-quiz" class="hidden interactive w-full flex flex-col gap-3 pop-in">
+
+        <!-- Cat Character Guide Box -->
+        <div id="cat-guide-box" class="roblox-card p-3.5 sm:p-4 flex items-center gap-3 transition-all duration-300">
+          <div id="quiz-cat-avatar" class="w-16 h-16 sm:w-20 sm:h-20 flex-shrink-0 cat-float"></div>
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center gap-2 mb-0.5">
+              <span id="cat-name-tag" class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-red-100 text-red-700">
+                🐱 Michi Noel
+              </span>
+              <span id="value-tag" class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-700">
+                Valor: Generosidad
+              </span>
+            </div>
+            <p id="cat-speech" class="text-xs sm:text-sm font-bold text-slate-700 leading-snug">
+              ¡Lee con mucha atención y elige la mejor respuesta!
+            </p>
+          </div>
+        </div>
+
+        <!-- Question & Answer Buttons Card -->
+        <div class="roblox-card p-4 sm:p-6">
+          <h2 id="question-text" class="text-lg sm:text-2xl font-extrabold text-slate-900 leading-snug mb-4">
+            ¿Pregunta aquí?
+          </h2>
+
+          <!-- Answer Options Container (4 Large Mobile-Friendly Buttons) -->
+          <div id="options-container" class="flex flex-col gap-3">
+            <!-- Buttons injected dynamically -->
+          </div>
+
+          <!-- Educational Feedback Box (Shown immediately after selecting an answer) -->
+          <div id="feedback-panel" class="hidden mt-4 rounded-2xl p-4 border-3 pop-in">
+            <div class="flex items-center gap-2 mb-1.5">
+              <span id="feedback-badge" class="text-base sm:text-lg font-extrabold">
+                ¡Excellent! 🐾
+              </span>
+            </div>
+            <p id="feedback-correct-answer" class="hidden text-xs sm:text-sm font-extrabold mb-1.5 underline">
+              Respuesta correcta: ...
+            </p>
+            <p id="feedback-explanation" class="text-sm sm:text-base font-bold leading-relaxed mb-4">
+              Explicación educativa aquí.
+            </p>
+            <button id="continue-btn" onclick="nextQuestion()" class="roblox-btn btn-blue w-full py-3.5 text-base sm:text-lg">
+              CONTINUAR ➡️
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. FINAL RESULTS & REFLECTION SCREEN -->
+      <section id="screen-final" class="hidden interactive w-full roblox-card p-5 sm:p-7 text-center pop-in my-2">
+        <div class="inline-block bg-gradient-to-r from-amber-400 via-yellow-500 to-amber-500 text-slate-900 text-xs sm:text-sm font-extrabold px-4 py-1 rounded-full mb-2 shadow">
+          🌟 MISIÓN COMPLETADA 🌟
+        </div>
+
+        <h1 class="text-2xl sm:text-4xl font-extrabold text-slate-900 mb-1">
+          ¡QUEST COMPLETED! 🐱🏆
+        </h1>
+        <p class="text-base sm:text-lg font-extrabold text-blue-600 mb-4">
+          Estudiante: <span id="final-student-name">Nombre</span>
+        </p>
+
+        <!-- Scores Grid -->
+        <div class="grid grid-cols-3 gap-2 sm:gap-3 mb-4">
+          <div class="bg-red-50 border-2 border-red-300 rounded-2xl p-2.5 sm:p-3">
+            <p class="text-[11px] sm:text-xs font-extrabold text-red-700 uppercase">🎄 Navidad</p>
+            <p id="score-world1" class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-0.5">0/10</p>
+          </div>
+          <div class="bg-amber-50 border-2 border-amber-300 rounded-2xl p-2.5 sm:p-3">
+            <p class="text-[11px] sm:text-xs font-extrabold text-amber-700 uppercase">🌹 Guadalupe</p>
+            <p id="score-world2" class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-0.5">0/10</p>
+          </div>
+          <div class="bg-emerald-50 border-2 border-emerald-400 rounded-2xl p-2.5 sm:p-3">
+            <p class="text-[11px] sm:text-xs font-extrabold text-emerald-700 uppercase">⭐ Total</p>
+            <p id="score-total" class="text-xl sm:text-2xl font-extrabold text-emerald-700 mt-0.5">0/20</p>
+          </div>
+        </div>
+
+        <!-- Summary & Christian Values Learned -->
+        <div class="bg-slate-50 border-2 border-slate-200 rounded-2xl p-3.5 text-left mb-4">
+          <p class="text-xs sm:text-sm font-extrabold text-slate-800 mb-1.5">
+            ✅ Respuestas correctas: <span id="final-correct-count" class="text-emerald-600">0</span> de 20
+          </p>
+          <p class="text-xs font-extrabold text-slate-600 uppercase mb-1.5">
+            💖 Valores Cristianos Aprendidos:
+          </p>
+          <div class="flex flex-wrap gap-1.5">
+            <span class="text-xs font-bold bg-red-100 text-red-800 px-2.5 py-1 rounded-full">🎁 Generosidad</span>
+            <span class="text-xs font-bold bg-pink-100 text-pink-800 px-2.5 py-1 rounded-full">❤️ Amor</span>
+            <span class="text-xs font-bold bg-blue-100 text-blue-800 px-2.5 py-1 rounded-full">🙏 Humildad</span>
+            <span class="text-xs font-bold bg-emerald-100 text-emerald-800 px-2.5 py-1 rounded-full">🕊️ Paz</span>
+            <span class="text-xs font-bold bg-amber-100 text-amber-800 px-2.5 py-1 rounded-full">🌟 Esperanza y Fe</span>
+          </div>
+        </div>
+
+        <!-- Final Reflection Box -->
+        <div class="bg-sky-50 border-2 border-sky-300 rounded-2xl p-3.5 text-left mb-4">
+          <label for="reflection-input" class="block text-xs sm:text-sm font-extrabold text-sky-900 mb-1.5">
+            ✍️ Reflexión Final: "¿Qué valor cristiano te gustaría practicar más y cómo puedes ponerlo en acción esta Navidad?"
+          </label>
+          <textarea
+            id="reflection-input"
+            rows="3"
+            placeholder="Escribe aquí tu compromiso navideño..."
+            class="w-full p-3 text-sm font-bold text-slate-800 bg-white border-2 border-sky-200 rounded-xl focus:outline-none focus:border-blue-500"
+          ></textarea>
+          <p id="reflection-warning" class="hidden text-amber-700 text-xs font-extrabold mt-1">
+            💡 Tip: Escribe tu reflexión antes de descargar tu reporte PDF para que aparezca incluida.
+          </p>
+        </div>
+
+        <!-- Action Buttons: Download PDF & Restart -->
+        <div class="flex flex-col sm:flex-row gap-3">
+          <button onclick="downloadPDFReport()" class="roblox-btn btn-green flex-1 py-3.5 px-4 text-base sm:text-lg">
+            📄 DESCARGAR REPORTE PDF
+          </button>
+          <button onclick="restartQuest()" class="roblox-btn btn-blue py-3.5 px-5 text-base">
+            🔄 JUGAR DE NUEVO
+          </button>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Subtle Footer -->
+    <footer class="text-center py-2 text-[11px] font-bold text-white/80 drop-shadow">
+      Christmas & Guadalupe Quest 🐱 • Catequesis Interactiva
+    </footer>
+  </div>
+
+  <script>
+    /* =========================================================================
+       1. GAME DATA: ALL 20 SEQUENTIAL QUESTIONS (WORLD 1 & WORLD 2)
+       ========================================================================= */
+    const QUESTIONS = [
+      // --- WORLD 1: CHRISTMAS VALUES QUEST (10 QUESTIONS) ---
+      {
+        id: 1,
+        world: 1,
+        value: "Generosidad",
+        catIntro: "¡Mira! Un compañero necesita ayuda en clase. ¿Qué harías tú?",
+        question: "Tu compañero olvidó sus útiles escolares. Tú tienes materiales extra. ¿Qué deberías hacer?",
+        options: [
+          { letter: "A", text: "Ignorarlo." },
+          { letter: "B", text: "Compartir lo que tienes." },
+          { letter: "C", text: "Reírte de él." },
+          { letter: "D", text: "Esconder tus útiles para que no los vea." }
+        ],
+        correctLetter: "B",
+        explanation: "La generosidad nos invita a compartir con alegría lo que tenemos cuando alguien lo necesita. Al ayudar a nuestro compañero, reflejamos el amor de Jesús, quien siempre estuvo atento a los demás."
+      },
+      {
+        id: 2,
+        world: 1,
+        value: "Generosidad",
+        catIntro: "Pensemos en el verdadero significado de ser generosos en Navidad.",
+        question: "¿Qué significa la generosidad?",
+        options: [
+          { letter: "A", text: "Dar solo cuando recibes algo a cambio." },
+          { letter: "B", text: "Compartir y ayudar sin esperar nada a cambio." },
+          { letter: "C", text: "Guardar todo únicamente para ti mismo." },
+          { letter: "D", text: "Presumir ante todos lo que regalas." }
+        ],
+        correctLetter: "B",
+        explanation: "La verdadera generosidad nace del corazón: significa compartir nuestro tiempo, cariño y bienes sin esperar premios ni recompensas, imitando el regalo más grande que Dios nos dio en Navidad: Jesús."
+      },
+      {
+        id: 3,
+        world: 1,
+        value: "Amor",
+        catIntro: "A veces nuestros amigos pasan por momentos tristes. ¡Acompañémoslos!",
+        question: "Tu amigo se siente triste y necesita compañía. ¿Qué es lo mejor que puedes hacer?",
+        options: [
+          { letter: "A", text: "Escucharlo y acompañarlo." },
+          { letter: "B", text: "Ignorarlo y seguir jugando solo." },
+          { letter: "C", text: "Burlarte de su tristeza." },
+          { letter: "D", text: "Decirle que sus problemas no importan." }
+        ],
+        correctLetter: "A",
+        explanation: "El amor cristiano se demuestra estando cerca de quienes sufren. Escuchar con paciencia y acompañar a un amigo triste le recuerda que no está solo y que Dios lo ama a través de nuestra amistad."
+      },
+      {
+        id: 4,
+        world: 1,
+        value: "Amor",
+        catIntro: "Jesús nos dejó un mandamiento muy especial: amarnos unos a otros.",
+        question: "¿Cómo podemos demostrar el amor cristiano cada día?",
+        options: [
+          { letter: "A", text: "Tratando a los demás con amabilidad y respeto." },
+          { letter: "B", text: "Excluyendo a las personas diferentes." },
+          { letter: "C", text: "Pensando únicamente en nosotros mismos." },
+          { letter: "D", text: "Respondiendo con enojo cuando algo no nos gusta." }
+        ],
+        correctLetter: "A",
+        explanation: "El amor cristiano no son solo palabras, sino acciones concretas de respeto, amabilidad y servicio hacia todas las personas, viendo en cada prójimo a un hijo de Dios."
+      },
+      {
+        id: 5,
+        world: 1,
+        value: "Humildad",
+        catIntro: "Todos cometemos errores a veces, pero la humildad nos ayuda a sanar.",
+        question: "Dijiste algo que lastimó a otra persona. ¿Qué debes hacer?",
+        options: [
+          { letter: "A", text: "Fingir que no pasó nada." },
+          { letter: "B", text: "Culpar a alguien más." },
+          { letter: "C", text: "Reconocer tu error y pedir disculpas sinceramente." },
+          { letter: "D", text: "Dejar de hablarle para evitar el tema." }
+        ],
+        correctLetter: "C",
+        explanation: "La humildad nos da la valentía de aceptar cuando nos equivocamos. Pedir perdón de corazón sana las heridas, fortalece la amistad y nos acerca al corazón misericordioso de Dios."
+      },
+      {
+        id: 6,
+        world: 1,
+        value: "Humildad",
+        catIntro: "¿Por qué crees que pedir perdón nos hace crecer como personas?",
+        question: "¿Por qué es importante pedir perdón?",
+        options: [
+          { letter: "A", text: "Porque nos ayuda a reconocer nuestros errores y mejorar." },
+          { letter: "B", text: "Porque nos hace sentir superiores a los demás." },
+          { letter: "C", text: "Porque nos permite evitar nuestras responsabilidades." },
+          { letter: "D", text: "Porque así nadie puede decirnos nada." }
+        ],
+        correctLetter: "A",
+        explanation: "Pedir perdón demuestra madurez y humildad. Nos ayuda a reflexionar sobre nuestras acciones, aprender de ellas y construir relaciones basadas en el respeto y la verdad."
+      },
+      {
+        id: 7,
+        world: 1,
+        value: "Paz",
+        catIntro: "En Navidad celebramos al Príncipe de la Paz. ¡Construyamos paz!",
+        question: "Tuviste una discusión con un amigo. ¿Qué puedes hacer para restaurar la paz?",
+        options: [
+          { letter: "A", text: "Seguir discutiendo hasta ganar." },
+          { letter: "B", text: "Hablar con calma y tratar de llegar a un acuerdo." },
+          { letter: "C", text: "Dejar de hablarle a todo el grupo." },
+          { letter: "D", text: "Guardar rencor para siempre." }
+        ],
+        correctLetter: "B",
+        explanation: "Ser constructores de paz significa buscar el diálogo sereno y el entendimiento en lugar de la pelea. Cuando hablamos con calma y escuchamos al otro, la amistad vuelve a florecer."
+      },
+      {
+        id: 8,
+        world: 1,
+        value: "Paz",
+        catIntro: "Esta palabra es clave para vivir en armonía en familia y con amigos.",
+        question: "¿Qué significa la reconciliación?",
+        options: [
+          { letter: "A", text: "Resolver los desacuerdos y restaurar una relación." },
+          { letter: "B", text: "Ganar todas las discusiones." },
+          { letter: "C", text: "Ignorar los sentimientos de los demás." },
+          { letter: "D", text: "Hacer como si los problemas no existieran." }
+        ],
+        correctLetter: "A",
+        explanation: "La reconciliación es volver a unir los corazones que estaban separados por un conflicto. Implica perdonar, dialogar y recuperar la armonía, tal como Dios nos reconcilia consigo mismo."
+      },
+      {
+        id: 9,
+        world: 1,
+        value: "Esperanza",
+        catIntro: "Cuando alguien quiere rendirse, nuestras palabras pueden iluminar su día.",
+        question: "Un amigo se siente desanimado porque algo no le salió bien. ¿Qué debes hacer?",
+        options: [
+          { letter: "A", text: "Decirle que nunca podrá lograrlo." },
+          { letter: "B", text: "Animarlo y recordarle que puede intentarlo de nuevo." },
+          { letter: "C", text: "Ignorar cómo se siente." },
+          { letter: "D", text: "Compararlo con otros para que se sienta peor." }
+        ],
+        correctLetter: "B",
+        explanation: "La esperanza nos impulsa a confiar en que siempre podemos volver a empezar con la ayuda de Dios. Animar a un amigo le da fuerzas para superar los obstáculos sin rendirse."
+      },
+      {
+        id: 10,
+        world: 1,
+        value: "Esperanza",
+        catIntro: "¡Última pregunta del Mundo 1! Llevemos la luz de la Navidad a todos.",
+        question: "¿Cómo podemos compartir esperanza durante la Navidad?",
+        options: [
+          { letter: "A", text: "Animando a los demás y recordándoles que no están solos." },
+          { letter: "B", text: "Difundiendo mensajes negativos y quejas." },
+          { letter: "C", text: "Negándonos a ayudar a quienes lo necesitan." },
+          { letter: "D", text: "Preocupándonos solo por los regalos materiales." }
+        ],
+        correctLetter: "A",
+        explanation: "La Navidad celebra que Dios está con nosotros (Emmanuel). Compartimos esperanza cuando llevamos alegría, consuelo y compañía a quienes nos rodean, recordándoles que Dios nunca nos abandona."
+      },
+
+      // --- WORLD 2: GUADALUPE QUEST (10 QUESTIONS) ---
+      {
+        id: 11,
+        world: 2,
+        value: "Fe y Amor",
+        catIntro: "¡Bienvenido al Tepeyac! Comencemos nuestra exploración guadalupana.",
+        question: "¿Quién se le apareció a Juan Diego en el cerro del Tepeyac?",
+        options: [
+          { letter: "A", text: "San José." },
+          { letter: "B", text: "La Virgen María." },
+          { letter: "C", text: "San Pedro." },
+          { letter: "D", text: "El Arcángel San Gabriel." }
+        ],
+        correctLetter: "B",
+        explanation: "La Virgen María, Madre de Jesús y madre nuestra, se apareció con gran ternura a San Juan Diego presentándose como la perfecta siempre Virgen Santa María, Madre del verdadero Dios."
+      },
+      {
+        id: 12,
+        world: 2,
+        value: "Historia de Fe",
+        catIntro: "Viajemos en el tiempo con mi brújula de explorador hasta el siglo XVI.",
+        question: "¿En qué año ocurrieron las apariciones de la Virgen de Guadalupe?",
+        options: [
+          { letter: "A", text: "1531." },
+          { letter: "B", text: "1810." },
+          { letter: "C", text: "1920." },
+          { letter: "D", text: "1492." }
+        ],
+        correctLetter: "A",
+        explanation: "Las apariciones ocurrieron entre el 9 y el 12 de diciembre de 1531, apenas diez años después de la conquista, trayendo un mensaje de consuelo, unidad y esperanza para todos los pueblos."
+      },
+      {
+        id: 13,
+        world: 2,
+        value: "Lugar Santo",
+        catIntro: "¡Mira estas montañas! Este lugar hoy recibe millones de peregrinos.",
+        question: "¿Dónde tuvieron lugar las apariciones de la Virgen de Guadalupe?",
+        options: [
+          { letter: "A", text: "En el Vaticano." },
+          { letter: "B", text: "En el cerro del Tepeyac." },
+          { letter: "C", text: "En Jerusalén." },
+          { letter: "D", text: "En Belén." }
+        ],
+        correctLetter: "B",
+        explanation: "Las apariciones sucedieron en el cerro del Tepeyac, al norte de la Ciudad de México. Allí la Virgen pidió que se construyera una casita sagrada para escuchar y consolar a todos sus hijos."
+      },
+      {
+        id: 14,
+        world: 2,
+        value: "Humildad y Servicio",
+        catIntro: "La Virgen eligió a un mensajero sencillo y de corazón puro.",
+        question: "¿Cómo se llamaba el hombre humilde que se encontró con la Virgen?",
+        options: [
+          { letter: "A", text: "Juan Diego." },
+          { letter: "B", text: "Miguel Hidalgo." },
+          { letter: "C", text: "Pedro." },
+          { letter: "D", text: "Francisco." }
+        ],
+        correctLetter: "A",
+        explanation: "San Juan Diego Cuauhtlatoatzin fue un indígena laico muy humilde y piadoso. Su sencillez y obediencia nos enseñan que Dios elige a los corazones humildes para realizar grandes obras."
+      },
+      {
+        id: 15,
+        world: 2,
+        value: "Misión",
+        catIntro: "La Virgen le confió a Juan Diego una misión muy importante ante el obispo.",
+        question: "¿Qué le pidió la Virgen a Juan Diego que comunicara al obispo?",
+        options: [
+          { letter: "A", text: "Que se construyera un templo (casita sagrada) en su honor." },
+          { letter: "B", text: "Que se convirtiera en rey." },
+          { letter: "C", text: "Que abandonara México inmediatamente." },
+          { letter: "D", text: "Que cerrara todas las iglesias." }
+        ],
+        correctLetter: "A",
+        explanation: "La Virgen pidió al obispo Fray Juan de Zumárraga que se edificara un templo en el Tepeyac para mostrar allí todo su amor, compasión, auxilio y defensa a todas las personas."
+      },
+      {
+        id: 16,
+        world: 2,
+        value: "Milagro y Signo",
+        catIntro: "¡Era pleno diciembre y hacía frío en el cerro, pero ocurrió algo asombroso!",
+        question: "¿Qué encontró Juan Diego en la cumbre del cerro como señal para el obispo?",
+        options: [
+          { letter: "A", text: "Monedas de oro." },
+          { letter: "B", text: "Rosas frescas y hermosas." },
+          { letter: "C", text: "Libros antiguos." },
+          { letter: "D", text: "Piedras preciosas." }
+        ],
+        correctLetter: "B",
+        explanation: "En pleno invierno, donde solo crecían espinos, florecieron hermosas rosas de Castilla. Estas rosas fueron la señal milagrosa que convenció al obispo de que el mensaje venía realmente del cielo."
+      },
+      {
+        id: 17,
+        world: 2,
+        value: "Signo de Amor",
+        catIntro: "Cuando Juan Diego desplegó su manto frente al obispo, todos se arrodillaron.",
+        question: "¿Dónde quedó plasmada milagrosamente la imagen de la Virgen?",
+        options: [
+          { letter: "A", text: "En la tilma (ayate) de Juan Diego." },
+          { letter: "B", text: "En la puerta de una iglesia." },
+          { letter: "C", text: "En una roca de la montaña." },
+          { letter: "D", text: "En un cuadro de madera." }
+        ],
+        correctLetter: "A",
+        explanation: "Al caer las rosas al suelo, la sagrada imagen de la Virgen de Guadalupe apareció impresa milagrosamente en la tilma de fibra de maguey de Juan Diego, donde se conserva intacta hasta hoy."
+      },
+      {
+        id: 18,
+        world: 2,
+        value: "Confianza en Dios",
+        catIntro: "Recuerda las dulces palabras de la Virgen: '¿No estoy yo aquí que soy tu madre?'",
+        question: "¿Qué nos enseña el mensaje de la Virgen de Guadalupe?",
+        options: [
+          { letter: "A", text: "A vivir sin ayudar a los demás." },
+          { letter: "B", text: "A confiar en Dios y sentirnos amados y protegidos por Él." },
+          { letter: "C", text: "A alejarnos de las demás personas." },
+          { letter: "D", text: "A tener miedo de los problemas." }
+        ],
+        correctLetter: "B",
+        explanation: "La Virgen de Guadalupe nos recuerda que no debemos tener miedo porque ella es nuestra madre y nos lleva siempre hacia Jesús, invitándonos a confiar plenamente en el amor de Dios."
+      },
+      {
+        id: 19,
+        world: 2,
+        value: "Amor, Esperanza y Fe",
+        catIntro: "La tilma está llena de símbolos hermosos que hablan al corazón.",
+        question: "¿Qué valores cristianos podemos asociar con el mensaje de la Virgen de Guadalupe?",
+        options: [
+          { letter: "A", text: "Amor, esperanza y fe." },
+          { letter: "B", text: "Envidia y egoísmo." },
+          { letter: "C", text: "Orgullo y deshonestidad." },
+          { letter: "D", text: "Rencor y tristeza." }
+        ],
+        correctLetter: "A",
+        explanation: "La Virgen de Guadalupe es símbolo de amor maternal, de fe firme en Dios y de esperanza para los momentos difíciles, uniendo a todas las personas como una sola familia."
+      },
+      {
+        id: 20,
+        world: 2,
+        value: "Ejemplo de María",
+        catIntro: "¡Última pregunta de toda la aventura! Demuestra lo que aprendiste.",
+        question: "¿Cómo podemos seguir el ejemplo de la Virgen María en nuestra vida diaria?",
+        options: [
+          { letter: "A", text: "Ayudando a los demás, siendo amables y confiando en Dios." },
+          { letter: "B", text: "Ignorando a las personas que necesitan ayuda." },
+          { letter: "C", text: "Pensando únicamente en nosotros mismos." },
+          { letter: "D", text: "Quejándonos de todo lo que hacemos." }
+        ],
+        correctLetter: "A",
+        explanation: "Seguimos el ejemplo de María cuando decimos 'sí' a Dios con alegría, servimos con ternura a nuestra familia y amigos, y llevamos paz y esperanza a donde quiera que vayamos."
+      }
+    ];
+
+    /* =========================================================================
+       2. GAME STATE
+       ========================================================================= */
+    const state = {
+      studentName: "",
+      currentIndex: 0,
+      world1Score: 0,
+      world2Score: 0,
+      totalStars: 0,
+      answeredCurrent: false,
+      soundEnabled: true,
+      history: [] // Stores { qId, world, value, question, selectedText, correctText, isCorrect }
+    };
+
+    /* =========================================================================
+       3. AUDIO SYSTEM (Tone.js Synthesizer - No External Files Needed)
+       ========================================================================= */
+    let synth = null;
+    function initAudio() {
+      if (!synth && typeof Tone !== "undefined") {
+        synth = new Tone.PolySynth(Tone.Synth).toDestination();
+        synth.volume.value = -8;
+      }
+    }
+
+    function playSound(type) {
+      if (!state.soundEnabled) return;
+      try {
+        initAudio();
+        if (Tone.context.state !== "running") {
+          Tone.start();
+        }
+        const now = Tone.now();
+        if (type === "click") {
+          synth.triggerAttackRelease("C5", "32n", now);
+        } else if (type === "correct") {
+          synth.triggerAttackRelease("C5", "16n", now);
+          synth.triggerAttackRelease("E5", "16n", now + 0.08);
+          synth.triggerAttackRelease("G5", "16n", now + 0.16);
+          synth.triggerAttackRelease("C6", "8n", now + 0.24);
+        } else if (type === "incorrect") {
+          synth.triggerAttackRelease("E4", "16n", now);
+          synth.triggerAttackRelease("C4", "8n", now + 0.12);
+        } else if (type === "win") {
+          const notes = ["C5", "E5", "G5", "C6", "G5", "C6"];
+          notes.forEach((n, i) => synth.triggerAttackRelease(n, "16n", now + i * 0.1));
+        }
+      } catch (e) {
+        // Ignore audio block errors on restricted browsers
+      }
+    }
+
+    function toggleSound() {
+      state.soundEnabled = !state.soundEnabled;
+      document.getElementById("sound-toggle-btn").textContent = state.soundEnabled ? "🔊" : "🔇";
+    }
+
+    /* =========================================================================
+       4. CUTE ROBLOX-INSPIRED SVG CAT AVATARS (Santa Cat & Explorer Cat)
+       ========================================================================= */
+    function getCatSVG(mode = "santa", mood = "happy") {
+      // mode: "santa" (World 1) | "explorer" (World 2)
+      // mood: "happy" | "celebrate" | "encourage"
+      const eyeLeft = mood === "celebrate"
+        ? `<path d="M32 54 Q37 47 42 54" stroke="#1e293b" stroke-width="3.5" fill="none" stroke-linecap="round"/>`
+        : `<circle cx="37" cy="53" r="4.5" fill="#1e293b"/><circle cx="38.5" cy="51.5" r="1.5" fill="#ffffff"/>`;
+
+      const eyeRight = mood === "celebrate"
+        ? `<path d="M58 54 Q63 47 68 54" stroke="#1e293b" stroke-width="3.5" fill="none" stroke-linecap="round"/>`
+        : `<circle cx="63" cy="53" r="4.5" fill="#1e293b"/><circle cx="64.5" cy="51.5" r="1.5" fill="#ffffff"/>`;
+
+      const mouth = mood === "celebrate"
+        ? `<path d="M44 63 Q50 72 56 63 Z" fill="#f43f5e" stroke="#1e293b" stroke-width="2"/>`
+        : mood === "encourage"
+        ? `<path d="M44 64 Q50 68 56 64" stroke="#1e293b" stroke-width="2.5" fill="none" stroke-linecap="round"/>`
+        : `<path d="M43 62 Q47 67 50 62 Q53 67 57 62" stroke="#1e293b" stroke-width="2.5" fill="none" stroke-linecap="round"/>`;
+
+      const hat = mode === "santa"
+        ? `
+          <!-- Roblox Blocky Santa Hat -->
+          <path d="M24 34 L52 10 L76 34 Z" fill="#dc2626" stroke="#991b1b" stroke-width="2.5" stroke-linejoin="round"/>
+          <rect x="20" y="30" width="60" height="10" rx="5" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
+          <circle cx="52" cy="10" r="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
+        `
+        : `
+          <!-- Roblox Explorer Safari Hat -->
+          <ellipse cx="50" cy="33" rx="36" ry="7" fill="#d97706" stroke="#78350f" stroke-width="2.5"/>
+          <path d="M28 33 L33 17 L67 17 L72 33 Z" fill="#f59e0b" stroke="#78350f" stroke-width="2.5" stroke-linejoin="round"/>
+          <rect x="31" y="27" width="38" height="5" fill="#15803d"/>
+        `;
+
+      return `
+        <svg viewBox="0 0 100 100" class="w-full h-full drop-shadow-md">
+          <!-- Cat Ears -->
+          <polygon points="22,38 26,18 42,32" fill="#fbbf24" stroke="#b45309" stroke-width="2.5" stroke-linejoin="round"/>
+          <polygon points="78,38 74,18 58,32" fill="#fbbf24" stroke="#b45309" stroke-width="2.5" stroke-linejoin="round"/>
+          <!-- Roblox Rounded-Square Cat Head -->
+          <rect x="20" y="30" width="60" height="52" rx="16" fill="#fde68a" stroke="#d97709" stroke-width="3"/>
+          <!-- Cheeks -->
+          <ellipse cx="30" cy="61" rx="5" ry="3" fill="#fda4af" opacity="0.8"/>
+          <ellipse cx="70" cy="61" rx="5" ry="3" fill="#fda4af" opacity="0.8"/>
+          <!-- Eyes & Nose & Mouth -->
+          ${eyeLeft}
+          ${eyeRight}
+          <polygon points="47,58 53,58 50,62" fill="#fb7185"/>
+          ${mouth}
+          <!-- Whiskers -->
+          <line x1="14" y1="56" x2="24" y2="58" stroke="#92400e" stroke-width="2" stroke-linecap="round"/>
+          <line x1="14" y1="63" x2="24" y2="62" stroke="#92400e" stroke-width="2" stroke-linecap="round"/>
+          <line x1="86" y1="56" x2="76" y2="58" stroke="#92400e" stroke-width="2" stroke-linecap="round"/>
+          <line x1="86" y1="63" x2="76" y2="62" stroke="#92400e" stroke-width="2" stroke-linecap="round"/>
+          <!-- Hat -->
+          ${hat}
+          <!-- Collar / Scarf -->
+          <rect x="28" y="80" width="44" height="10" rx="5" fill="${mode === 'santa' ? '#16a34a' : '#0284c7'}" stroke="#1e293b" stroke-width="2"/>
+          <circle cx="50" cy="85" r="4" fill="#facc15"/>
+        </svg>
+      `;
+    }
+
+    /* =========================================================================
+       5. THREE.JS 3D ROBLOX-INSPIRED INTERACTIVE WORLD ENGINE
+       ========================================================================= */
+    let scene, camera, renderer;
+    let world1Group, world2Group, cat3DGroup, snowSystem, starParticles;
+    let current3DWorld = 1;
+    let isDragging = false;
+    let previousMousePosition = { x: 0, y: 0 };
+    let cameraAngle = 0;
+
+    function init3DScene() {
+      const container = document.getElementById("canvas-container");
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x1e3a8a); // Crisp twilight Christmas sky
+      scene.fog = new THREE.FogExp2(0x1e3a8a, 0.022);
+
+      camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 1000);
+      camera.position.set(0, 5.5, 14);
+      camera.lookAt(0, 1.5, 0);
+
+      renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      container.appendChild(renderer.domElement);
+
+      // Lighting
+      const ambientLight = new THREE.AmbientLight(0xffffff, 0.75);
+      scene.add(ambientLight);
+
+      const dirLight = new THREE.DirectionalLight(0xfffbeb, 0.9);
+      dirLight.position.set(10, 18, 10);
+      scene.add(dirLight);
+
+      // Build Both Worlds & 3D Roblox Cat
+      world1Group = new THREE.Group();
+      world2Group = new THREE.Group();
+      buildChristmasVillage(world1Group);
+      buildGuadalupeWorld(world2Group);
+      world2Group.visible = false;
+
+      scene.add(world1Group);
+      scene.add(world2Group);
+
+      cat3DGroup = buildRobloxCat3D();
+      cat3DGroup.position.set(-4.2, 0, 4.5);
+      cat3DGroup.rotation.y = 0.45;
+      scene.add(cat3DGroup);
+
+      // Falling Snow / Sparkle Particles
+      createParticleSystem();
+
+      // Mouse & Touch Orbit Controls
+      container.addEventListener("mousedown", (e) => {
+        isDragging = true;
+        previousMousePosition = { x: e.clientX, y: e.clientY };
+      });
+      window.addEventListener("mouseup", () => { isDragging = false; });
+      window.addEventListener("mousemove", (e) => {
+        if (!isDragging) return;
+        const deltaX = e.clientX - previousMousePosition.x;
+        cameraAngle -= deltaX * 0.007;
+        previousMousePosition = { x: e.clientX, y: e.clientY };
+      });
+
+      container.addEventListener("touchstart", (e) => {
+        if (e.touches.length === 1) {
+          isDragging = true;
+          previousMousePosition = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+        }
+      }, { passive: true });
+      window.addEventListener("touchend", () => { isDragging = false; });
+      window.addEventListener("touchmove", (e) => {
+        if (!isDragging || e.touches.length !== 1) return;
+        const deltaX = e.touches[0].clientX - previousMousePosition.x;
+        cameraAngle -= deltaX * 0.008;
+        previousMousePosition = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+      }, { passive: true });
+
+      window.addEventListener("resize", onWindowResize);
+    }
+
+    function buildChristmasVillage(group) {
+      // Snowy Ground Baseplate
+      const ground = new THREE.Mesh(
+        new THREE.CylinderGeometry(18, 18, 1, 32),
+        new THREE.MeshLambertMaterial({ color: 0xf8fafc })
+      );
+      ground.position.y = -0.5;
+      group.add(ground);
+
+      // Blocky Roblox Christmas Trees
+      const treePositions = [
+        [-6, -3], [6, -2], [-8, 2], [7.5, 3.5], [0, -7], [-3.5, -6], [4, -6.5]
+      ];
+      treePositions.forEach(([x, z], idx) => {
+        const tree = new THREE.Group();
+        const trunk = new THREE.Mesh(
+          new THREE.BoxGeometry(0.8, 1.4, 0.8),
+          new THREE.MeshLambertMaterial({ color: 0x78350f })
+        );
+        trunk.position.y = 0.7;
+        tree.add(trunk);
+
+        const colors = [0x15803d, 0x16a34a, 0x22c55e];
+        for (let i = 0; i < 3; i++) {
+          const size = 2.8 - i * 0.7;
+          const layer = new THREE.Mesh(
+            new THREE.BoxGeometry(size, 1.2, size),
+            new THREE.MeshLambertMaterial({ color: colors[i] })
+          );
+          layer.position.y = 1.8 + i * 1.05;
+          tree.add(layer);
+        }
+
+        // Gold Star on Top
+        const star = new THREE.Mesh(
+          new THREE.OctahedronGeometry(0.45),
+          new THREE.MeshBasicMaterial({ color: 0xfacc15 })
+        );
+        star.position.y = 4.7;
+        tree.add(star);
+
+        tree.position.set(x, 0, z);
+        tree.scale.setScalar(idx === 4 ? 1.35 : 0.95);
+        group.add(tree);
+      });
+
+      // Colorful Roblox Gift Boxes
+      const giftColors = [0xef4444, 0x3b82f6, 0xf59e0b, 0xec4899, 0x8b5cf6];
+      const giftCoords = [
+        [-1.8, -5.2], [1.6, -5.4], [4.5, 1.5], [-5.2, 1.2], [2.5, 4.8]
+      ];
+      giftCoords.forEach(([x, z], i) => {
+        const box = new THREE.Mesh(
+          new THREE.BoxGeometry(1.1, 1.1, 1.1),
+          new THREE.MeshLambertMaterial({ color: giftColors[i % giftColors.length] })
+        );
+        box.position.set(x, 0.55, z);
+        box.rotation.y = i * 0.5;
+        group.add(box);
+      });
+
+      // Cozy Roblox Christmas House
+      const house = new THREE.Group();
+      const walls = new THREE.Mesh(
+        new THREE.BoxGeometry(3.6, 2.6, 3.2),
+        new THREE.MeshLambertMaterial({ color: 0xdc2626 })
+      );
+      walls.position.y = 1.3;
+      house.add(walls);
+
+      const roof = new THREE.Mesh(
+        new THREE.ConeGeometry(2.9, 1.8, 4),
+        new THREE.MeshLambertMaterial({ color: 0xffffff })
+      );
+      roof.position.y = 3.4;
+      roof.rotation.y = Math.PI / 4;
+      house.add(roof);
+
+      const windowGlow = new THREE.Mesh(
+        new THREE.BoxGeometry(0.9, 0.9, 0.2),
+        new THREE.MeshBasicMaterial({ color: 0xfef08a })
+      );
+      windowGlow.position.set(0, 1.4, 1.62);
+      house.add(windowGlow);
+
+      house.position.set(5.5, 0, -4.5);
+      house.rotation.y = -0.5;
+      group.add(house);
+    }
+
+    function buildGuadalupeWorld(group) {
+      // Warm Tepeyac Earth Ground
+      const ground = new THREE.Mesh(
+        new THREE.CylinderGeometry(18, 18, 1, 32),
+        new THREE.MeshLambertMaterial({ color: 0x65a30d })
+      );
+      ground.position.y = -0.5;
+      group.add(ground);
+
+      // Tepeyac Hills & Mountains (Blocky Roblox Style)
+      const hillCoords = [
+        [-7, -7, 5, 4.5], [7, -6.5, 5.5, 5], [0, -9, 7, 6], [-9, 1, 4, 3]
+      ];
+      hillCoords.forEach(([x, z, w, h]) => {
+        const hill = new THREE.Mesh(
+          new THREE.BoxGeometry(w, h, w),
+          new THREE.MeshLambertMaterial({ color: 0x15803d })
+        );
+        hill.position.set(x, h / 2 - 0.2, z);
+        hill.rotation.y = 0.4;
+        group.add(hill);
+      });
+
+      // Respectful Golden-Teal Radiant Arch / Chapel Shrine
+      const shrine = new THREE.Group();
+      const base = new THREE.Mesh(
+        new THREE.BoxGeometry(4.2, 0.5, 2.8),
+        new THREE.MeshLambertMaterial({ color: 0xfef3c7 })
+      );
+      base.position.y = 0.25;
+      shrine.add(base);
+
+      // Golden Mandorla (Radiant Star Aura Symbol)
+      const aura = new THREE.Mesh(
+        new THREE.OctahedronGeometry(1.7, 0),
+        new THREE.MeshBasicMaterial({ color: 0xfbbf24 })
+      );
+      aura.scale.set(0.85, 1.4, 0.3);
+      aura.position.set(0, 2.7, 0);
+      shrine.add(aura);
+
+      const innerMantle = new THREE.Mesh(
+        new THREE.OctahedronGeometry(1.2, 0),
+        new THREE.MeshLambertMaterial({ color: 0x0d9488 })
+      );
+      innerMantle.scale.set(0.75, 1.25, 0.35);
+      innerMantle.position.set(0, 2.7, 0.1);
+      shrine.add(innerMantle);
+
+      shrine.position.set(0, 0, -6.5);
+      group.add(shrine);
+
+      // Blooming Roses of Tepeyac (Pink, Red, Gold Flowers)
+      const roseColors = [0xf43f5e, 0xfb7185, 0xe11d48, 0xfacc15];
+      for (let i = 0; i < 24; i++) {
+        const angle = (i / 24) * Math.PI * 2;
+        const radius = 3.5 + (i % 3) * 2.2;
+        const roseBush = new THREE.Group();
+        const stem = new THREE.Mesh(
+          new THREE.BoxGeometry(0.4, 0.5, 0.4),
+          new THREE.MeshLambertMaterial({ color: 0x166534 })
+        );
+        stem.position.y = 0.25;
+        roseBush.add(stem);
+
+        const flower = new THREE.Mesh(
+          new THREE.DodecahedronGeometry(0.35),
+          new THREE.MeshLambertMaterial({ color: roseColors[i % roseColors.length] })
+        );
+        flower.position.y = 0.65;
+        roseBush.add(flower);
+
+        roseBush.position.set(Math.cos(angle) * radius, 0, Math.sin(angle) * radius);
+        group.add(roseBush);
+      }
+    }
+
+    function buildRobloxCat3D() {
+      const cat = new THREE.Group();
+
+      // Body
+      const body = new THREE.Mesh(
+        new THREE.BoxGeometry(1.4, 1.5, 1.1),
+        new THREE.MeshLambertMaterial({ color: 0xdc2626 })
+      );
+      body.position.y = 1.1;
+      cat.add(body);
+
+      // Head
+      const head = new THREE.Mesh(
+        new THREE.BoxGeometry(1.7, 1.5, 1.5),
+        new THREE.MeshLambertMaterial({ color: 0xfde68a })
+      );
+      head.position.y = 2.65;
+      cat.add(head);
+
+      // Ears
+      const earGeo = new THREE.ConeGeometry(0.35, 0.65, 4);
+      const earMat = new THREE.MeshLambertMaterial({ color: 0xf59e0b });
+      const earL = new THREE.Mesh(earGeo, earMat);
+      earL.position.set(-0.55, 3.6, 0);
+      cat.add(earL);
+
+      const earR = new THREE.Mesh(earGeo, earMat);
+      earR.position.set(0.55, 3.6, 0);
+      cat.add(earR);
+
+      // Eyes
+      const eyeMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
+      const eyeL = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.28, 0.1), eyeMat);
+      eyeL.position.set(-0.38, 2.75, 0.76);
+      cat.add(eyeL);
+
+      const eyeR = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.28, 0.1), eyeMat);
+      eyeR.position.set(0.38, 2.75, 0.76);
+      cat.add(eyeR);
+
+      // Christmas Hat Cone
+      const hatCone = new THREE.Mesh(
+        new THREE.ConeGeometry(0.75, 1.2, 8),
+        new THREE.MeshLambertMaterial({ color: 0xdc2626 })
+      );
+      hatCone.position.set(0, 3.95, 0);
+      cat.add(hatCone);
+
+      const pom = new THREE.Mesh(
+        new THREE.SphereGeometry(0.25),
+        new THREE.MeshBasicMaterial({ color: 0xffffff })
+      );
+      pom.position.set(0, 4.55, 0);
+      cat.add(pom);
+
+      return cat;
+    }
+
+    function createParticleSystem() {
+      const count = 260;
+      const geo = new THREE.BufferGeometry();
+      const positions = new Float32Array(count * 3);
+      for (let i = 0; i < count * 3; i += 3) {
+        positions[i] = (Math.random() - 0.5) * 32;
+        positions[i + 1] = Math.random() * 18;
+        positions[i + 2] = (Math.random() - 0.5) * 32;
+      }
+      geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+      const mat = new THREE.PointsMaterial({
+        color: 0xffffff,
+        size: 0.24,
+        transparent: true,
+        opacity: 0.85
+      });
+      snowSystem = new THREE.Points(geo, mat);
+      scene.add(snowSystem);
+    }
+
+    function switch3DWorld(worldNum) {
+      current3DWorld = worldNum;
+      if (worldNum === 1) {
+        world1Group.visible = true;
+        world2Group.visible = false;
+        scene.background = new THREE.Color(0x1e3a8a);
+        scene.fog.color = new THREE.Color(0x1e3a8a);
+        snowSystem.material.color = new THREE.Color(0xffffff);
+      } else {
+        world1Group.visible = false;
+        world2Group.visible = true;
+        // Warm golden-sunset sky for Guadalupe Quest
+        scene.background = new THREE.Color(0x7c2d12);
+        scene.fog.color = new THREE.Color(0x7c2d12);
+        snowSystem.material.color = new THREE.Color(0xfde047); // Golden stars falling
+      }
+    }
+
+    function onWindowResize() {
+      if (!camera || !renderer) return;
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    }
+
+    let clock = new THREE.Clock();
+    function animate() {
+      requestAnimationFrame(animate);
+      const elapsed = clock.getElapsedTime();
+
+      // Gentle automatic camera sway + user drag angle
+      const totalAngle = cameraAngle + Math.sin(elapsed * 0.25) * 0.18;
+      camera.position.x = Math.sin(totalAngle) * 14.5;
+      camera.position.z = Math.cos(totalAngle) * 14.5;
+      camera.lookAt(0, 1.8, 0);
+
+      // Bounce 3D Cat
+      if (cat3DGroup) {
+        cat3DGroup.position.y = Math.abs(Math.sin(elapsed * 3.2)) * 0.35;
+      }
+
+      // Animate Falling Snow / Golden Stars
+      if (snowSystem) {
+        const pos = snowSystem.geometry.attributes.position.array;
+        for (let i = 1; i < pos.length; i += 3) {
+          pos[i] -= 0.045;
+          if (pos[i] < 0) pos[i] = 18;
+        }
+        snowSystem.geometry.attributes.position.needsUpdate = true;
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    /* =========================================================================
+       6. NAVIGATION & QUIZ CONTROLLER LOGIC
+       ========================================================================= */
+    function showScreen(screenId) {
+      const screens = [
+        "screen-start",
+        "screen-worlds",
+        "screen-world2-intro",
+        "screen-quiz",
+        "screen-final"
+      ];
+      screens.forEach((id) => {
+        document.getElementById(id).classList.add("hidden");
+      });
+      document.getElementById(screenId).classList.remove("hidden");
+    }
+
+    function handleStartPlay() {
+      playSound("click");
+      const nameInput = document.getElementById("student-name");
+      const errorMsg = document.getElementById("name-error");
+      const cleanName = nameInput.value.trim();
+
+      if (!cleanName) {
+        errorMsg.classList.remove("hidden");
+        nameInput.focus();
+        return;
+      }
+
+      errorMsg.classList.add("hidden");
+      state.studentName = cleanName;
+      document.getElementById("intro-player-name").textContent = state.studentName;
+      showScreen("screen-worlds");
+    }
+
+    function startWorld1() {
+      playSound("click");
+      state.currentIndex = 0;
+      state.world1Score = 0;
+      state.world2Score = 0;
+      state.totalStars = 0;
+      state.history = [];
+      switch3DWorld(1);
+      document.getElementById("top-hud").classList.remove("hidden");
+      showScreen("screen-quiz");
+      renderQuestion();
+    }
+
+    function beginWorld2Questions() {
+      playSound("click");
+      switch3DWorld(2);
+      showScreen("screen-quiz");
+      renderQuestion();
+    }
+
+    function renderQuestion() {
+      const q = QUESTIONS[state.currentIndex];
+      state.answeredCurrent = false;
+
+      // Update Top HUD
+      const isWorld1 = q.world === 1;
+      const worldBadge = document.getElementById("world-badge");
+      if (isWorld1) {
+        worldBadge.textContent = "🎄 Mundo 1: Christmas Values";
+        worldBadge.className = "px-3 py-1 rounded-full text-xs sm:text-sm font-extrabold uppercase tracking-wide bg-red-600 text-white shadow";
+      } else {
+        worldBadge.textContent = "🌹 Mundo 2: Guadalupe Quest";
+        worldBadge.className = "px-3 py-1 rounded-full text-xs sm:text-sm font-extrabold uppercase tracking-wide bg-amber-600 text-white shadow";
+      }
+
+      document.getElementById("star-count").textContent = state.totalStars;
+      document.getElementById("progress-text").textContent = `Pregunta ${q.id}/20`;
+      const pct = (q.id / 20) * 100;
+      document.getElementById("progress-bar").style.width = `${pct}%`;
+
+      // Update Cat Guide
+      const catMode = isWorld1 ? "santa" : "explorer";
+      const catAvatar = document.getElementById("quiz-cat-avatar");
+      catAvatar.innerHTML = getCatSVG(catMode, "happy");
+      catAvatar.classList.remove("cat-celebrate");
+      catAvatar.classList.add("cat-float");
+
+      document.getElementById("cat-name-tag").textContent = isWorld1 ? "🎅 Michi Noel" : "🧭 Michi Explorador";
+      document.getElementById("value-tag").textContent = `✨ ${q.value}`;
+      document.getElementById("cat-speech").textContent = q.catIntro;
+
+      // Render Question Text
+      document.getElementById("question-text").textContent = `${q.id}. ${q.question}`;
+
+      // Hide Feedback Panel
+      const feedbackPanel = document.getElementById("feedback-panel");
+      feedbackPanel.classList.add("hidden");
+
+      // Render 4 Large Mobile-Friendly Answer Buttons
+      const optionsContainer = document.getElementById("options-container");
+      optionsContainer.innerHTML = "";
+
+      q.options.forEach((opt) => {
+        const btn = document.createElement("button");
+        btn.className = "option-btn w-full p-3.5 sm:p-4 flex items-center gap-3 font-bold text-sm sm:text-base";
+        btn.dataset.letter = opt.letter;
+        btn.innerHTML = `
+          <span class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-slate-100 border-2 border-slate-300 flex items-center justify-center font-extrabold text-slate-800 flex-shrink-0">
+            ${opt.letter}
+          </span>
+          <span class="flex-1 leading-snug">${opt.text}</span>
+        `;
+        btn.onclick = () => selectAnswer(opt.letter);
+        optionsContainer.appendChild(btn);
+      });
+    }
+
+    function selectAnswer(selectedLetter) {
+      if (state.answeredCurrent) return;
+      state.answeredCurrent = true;
+
+      const q = QUESTIONS[state.currentIndex];
+      const isCorrect = selectedLetter === q.correctLetter;
+      const catMode = q.world === 1 ? "santa" : "explorer";
+
+      const selectedOptObj = q.options.find((o) => o.letter === selectedLetter);
+      const correctOptObj = q.options.find((o) => o.letter === q.correctLetter);
+
+      // Save Answer in History
+      state.history.push({
+        qId: q.id,
+        world: q.world,
+        value: q.value,
+        question: q.question,
+        selectedText: `${selectedOptObj.letter}) ${selectedOptObj.text}`,
+        correctText: `${correctOptObj.letter}) ${correctOptObj.text}`,
+        isCorrect: isCorrect
+      });
+
+      // Style all option buttons & disable them
+      const buttons = document.querySelectorAll("#options-container button");
+      buttons.forEach((btn) => {
+        btn.disabled = true;
+        const letter = btn.dataset.letter;
+        if (letter === q.correctLetter) {
+          btn.classList.add("correct");
+        } else if (letter === selectedLetter && !isCorrect) {
+          btn.classList.add("incorrect");
+        }
+      });
+
+      // Educational Feedback & Cat Reaction
+      const feedbackPanel = document.getElementById("feedback-panel");
+      const feedbackBadge = document.getElementById("feedback-badge");
+      const feedbackCorrectAns = document.getElementById("feedback-correct-answer");
+      const feedbackExplanation = document.getElementById("feedback-explanation");
+      const catAvatar = document.getElementById("quiz-cat-avatar");
+      const catSpeech = document.getElementById("cat-speech");
+
+      feedbackPanel.classList.remove("hidden");
+
+      if (isCorrect) {
+        playSound("correct");
+        state.totalStars += 1;
+        if (q.world === 1) state.world1Score += 1;
+        else state.world2Score += 1;
+
+        document.getElementById("star-count").textContent = state.totalStars;
+
+        // Green Visual Effect
+        const flash = document.getElementById("green-flash");
+        flash.style.opacity = "1";
+        setTimeout(() => { flash.style.opacity = "0"; }, 650);
+
+        // Cat Celebrates
+        catAvatar.innerHTML = getCatSVG(catMode, "celebrate");
+        catAvatar.classList.remove("cat-float");
+        catAvatar.classList.add("cat-celebrate");
+        catSpeech.textContent = "¡Súper! ¡Ganaste 1 estrella por tu gran respuesta! ⭐";
+
+        feedbackPanel.className = "mt-4 rounded-2xl p-4 border-3 bg-emerald-50 border-emerald-500 text-emerald-950 pop-in";
+        feedbackBadge.innerHTML = "¡Excellent! 🐾 (+1 ⭐)";
+        feedbackBadge.className = "text-lg sm:text-xl font-extrabold text-emerald-700";
+        feedbackCorrectAns.classList.add("hidden");
+        feedbackExplanation.textContent = `¡Muy bien! ${q.explanation}`;
+      } else {
+        playSound("incorrect");
+
+        // Cat Friendly Encouragement
+        catAvatar.innerHTML = getCatSVG(catMode, "encourage");
+        catSpeech.textContent = "¡No te preocupes! Aprendamos juntos por qué esta es la respuesta correcta.";
+
+        feedbackPanel.className = "mt-4 rounded-2xl p-4 border-3 bg-amber-50 border-amber-500 text-amber-950 pop-in";
+        feedbackBadge.innerHTML = "¡Sigamos aprendiendo! 🐱💡";
+        feedbackBadge.className = "text-lg sm:text-xl font-extrabold text-amber-800";
+        feedbackCorrectAns.classList.remove("hidden");
+        feedbackCorrectAns.textContent = `✅ Respuesta correcta: ${correctOptObj.letter}) ${correctOptObj.text}`;
+        feedbackExplanation.textContent = q.explanation;
+      }
+
+      // Smooth scroll down on small phones so Continue button is immediately visible
+      setTimeout(() => {
+        feedbackPanel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }, 100);
+    }
+
+    function nextQuestion() {
+      playSound("click");
+      state.currentIndex += 1;
+
+      // Transition from World 1 (Q10) to World 2 (Q11)
+      if (state.currentIndex === 10) {
+        document.getElementById("explorer-cat-preview").innerHTML = getCatSVG("explorer", "celebrate");
+        showScreen("screen-world2-intro");
+        return;
+      }
+
+      // Completed all 20 questions
+      if (state.currentIndex >= QUESTIONS.length) {
+        showFinalResults();
+        return;
+      }
+
+      renderQuestion();
+    }
+
+    function showFinalResults() {
+      playSound("win");
+      document.getElementById("top-hud").classList.add("hidden");
+      document.getElementById("final-student-name").textContent = state.studentName;
+      document.getElementById("score-world1").textContent = `${state.world1Score}/10`;
+      document.getElementById("score-world2").textContent = `${state.world2Score}/10`;
+      document.getElementById("score-total").textContent = `${state.totalStars}/20`;
+      document.getElementById("final-correct-count").textContent = state.totalStars;
+
+      showScreen("screen-final");
+    }
+
+    function restartQuest() {
+      playSound("click");
+      document.getElementById("reflection-input").value = "";
+      switch3DWorld(1);
+      showScreen("screen-start");
+    }
+
+    /* =========================================================================
+       7. PDF REPORT GENERATOR (jsPDF)
+       ========================================================================= */
+    function downloadPDFReport() {
+      playSound("click");
+      const reflectionText = document.getElementById("reflection-input").value.trim();
+      const warningEl = document.getElementById("reflection-warning");
+
+      if (!reflectionText) {
+        warningEl.classList.remove("hidden");
+      } else {
+        warningEl.classList.add("hidden");
+      }
+
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF();
+
+      // Header Banner
+      doc.setFillColor(220, 38, 38);
+      doc.rect(0, 0, 210, 28, "F");
+      doc.setTextColor(255, 255, 255);
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(18);
+      doc.text("Christmas & Guadalupe Quest - Reporte", 14, 18);
+
+      // Student Info & Scores
+      doc.setTextColor(30, 41, 59);
+      doc.setFontSize(12);
+      const today = new Date().toLocaleDateString("es-MX");
+      doc.text(`Estudiante: ${state.studentName}`, 14, 38);
+      doc.text(`Fecha: ${today}`, 150, 38);
+
+      doc.setFillColor(241, 245, 249);
+      doc.roundedRect(14, 43, 182, 22, 3, 3, "F");
+      doc.setFontSize(11);
+      doc.text(`Mundo 1 (Christmas Values): ${state.world1Score} / 10`, 20, 52);
+      doc.text(`Mundo 2 (Guadalupe Quest): ${state.world2Score} / 10`, 105, 52);
+      doc.setFontSize(12);
+      doc.setTextColor(22, 163, 74);
+      doc.text(`Puntaje Total: ${state.totalStars} / 20 estrellas`, 20, 61);
+
+      // Christian Values Learned
+      doc.setTextColor(30, 41, 59);
+      doc.setFontSize(11);
+      doc.text("Valores Cristianos Aprendidos: Generosidad, Amor, Humildad, Paz, Esperanza y Fe.", 14, 74);
+
+      // Student Reflection
+      doc.setFont("helvetica", "bold");
+      doc.text("Reflexion Final del Estudiante:", 14, 84);
+      doc.setFont("helvetica", "normal");
+      const finalReflection = reflectionText || "(Sin reflexion escrita)";
+      const splitReflection = doc.splitTextToSize(finalReflection, 180);
+      doc.text(splitReflection, 14, 91);
+
+      let yPos = 95 + splitReflection.length * 6;
+
+      // Detailed Answers Summary
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(12);
+      doc.text("Resumen de Respuestas (20 Preguntas):", 14, yPos);
+      yPos += 7;
+
+      doc.setFontSize(9);
+      state.history.forEach((item) => {
+        if (yPos > 272) {
+          doc.addPage();
+          yPos = 18;
+        }
+        doc.setFont("helvetica", "bold");
+        doc.setTextColor(30, 41, 59);
+        const qLines = doc.splitTextToSize(`${item.qId}. [${item.value}] ${item.question}`, 180);
+        doc.text(qLines, 14, yPos);
+        yPos += qLines.length * 4.5;
+
+        doc.setFont("helvetica", "normal");
+        if (item.isCorrect) {
+          doc.setTextColor(22, 163, 74);
+          doc.text(`   Tu respuesta: ${item.selectedText} (CORRECTA)`, 14, yPos);
+        } else {
+          doc.setTextColor(220, 38, 38);
+          doc.text(`   Tu respuesta: ${item.selectedText} | Correcta: ${item.correctText}`, 14, yPos);
+        }
+        yPos += 6.5;
+      });
+
+      const safeFilename = state.studentName.replace(/[^a-zA-Z0-9áéíóúÁÉÍÓÚñÑ]/g, "_");
+      doc.save(`Reporte_Quest_${safeFilename}.pdf`);
+    }
+
+    /* =========================================================================
+       8. INITIALIZATION ON WINDOW LOAD
+       ========================================================================= */
+    window.onload = function () {
+      document.getElementById("start-cat-avatar").innerHTML = getCatSVG("santa", "happy");
+      init3DScene();
+      animate();
+    };
+  </script>
+</body>
+</html>
